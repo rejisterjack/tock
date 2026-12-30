@@ -15,16 +15,14 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from threading import Thread
 
 ROOT = Path(__file__).resolve().parents[1]
 PROJECT = f"tock-smoke-{os.getpid()}"
 BASE = "http://127.0.0.1:18080"
 MAILPIT = "http://127.0.0.1:18025"
 COMPOSE = [
-    "docker", "compose", "-p", PROJECT,
+    "docker", "compose", "--env-file", os.devnull, "-p", PROJECT,
     "-f", str(ROOT / "docker-compose.yml"),
     "-f", str(ROOT / "scripts" / "smoke.override.yml"),
     "--profile", "smtp",
@@ -65,18 +63,23 @@ def http(method, url, data=None, headers=None, timeout=10):
         return err.code, dict(err.headers), err.read()
 
 
-class Catcher(BaseHTTPRequestHandler):
-    events = []
-
-    def do_POST(self):
-        n = int(self.headers.get("Content-Length") or 0)
-        body = self.rfile.read(n)
-        Catcher.events.append({"path": self.path, "auth": self.headers.get("Authorization", ""), "body": body.decode()})
-        self.send_response(204)
-        self.end_headers()
-
-    def log_message(self, fmt, *args):
-        return
+def check_hooks(expected, secret):
+    # Nothing is published to the host. Read only this project's ephemeral capture.
+    deadline = time.monotonic() + 10
+    while True:
+        raw = compose("exec", "-T", "webhook", "cat", "/tmp/hooks.jsonl").stdout
+        received = [json.loads(line) for line in raw.splitlines()]
+        for entry in received:
+            if entry["path"] != "/hook":
+                fail("webhook delivered to unexpected path")
+            if entry["auth"] != "Bearer smoke" or secret in entry["body"]:
+                fail("webhook auth header missing or ping token leaked")
+        events = [json.loads(entry["body"])["event"] for entry in received]
+        if events == expected:
+            return
+        if events != expected[:len(events)] or time.monotonic() >= deadline:
+            fail(f"webhook events {events}, expected {expected}")
+        time.sleep(0.5)
 
 
 def wait_ready():
@@ -93,13 +96,16 @@ def wait_ready():
 
 
 def wait_status(check_id, token, want):
-    deadline = time.time() + 25
-    while time.time() < deadline:
+    # Allow two full 15-second scheduler ticks on a busy Docker host.
+    deadline = time.monotonic() + 40
+    last = None
+    while time.monotonic() < deadline:
         code, _, body = http("GET", f"{BASE}/api/v1/checks/{check_id}", headers={"Authorization": "Bearer " + token})
-        if code == 200 and json.loads(body)["status"] == want:
+        last = json.loads(body)["status"] if code == 200 else f"HTTP {code}"
+        if last == want:
             return
         time.sleep(1)
-    fail(f"check did not become {want}")
+    fail(f"check did not become {want}, last status {last}")
 
 
 def subjects(name):
@@ -110,16 +116,12 @@ def subjects(name):
 def main():
     password = env_value("TOCK_ADMIN_PASSWORD")
     token = env_value("TOCK_API_TOKEN")
-    Catcher.events = []
-    server = ThreadingHTTPServer(("0.0.0.0", 0), Catcher)
-    port = server.server_address[1]
-    Thread(target=server.serve_forever, daemon=True).start()
 
-    def cleanup(*_):
-        server.shutdown()
-        compose("down", "-v", "--remove-orphans", check=False)
-    signal.signal(signal.SIGINT, cleanup)
-    signal.signal(signal.SIGTERM, cleanup)
+    def interrupted(signum, _frame):
+        raise SystemExit(128 + signum)
+
+    signal.signal(signal.SIGINT, interrupted)
+    signal.signal(signal.SIGTERM, interrupted)
 
     print("starting compose")
     try:
@@ -145,7 +147,7 @@ def main():
 
         for kind, config in (
             ("email", {"to": ["ops@example.com"]}),
-            ("webhook", {"url": f"http://host.docker.internal:{port}/hook", "headers": {"Authorization": "Bearer smoke"}}),
+            ("webhook", {"url": "http://webhook:8081/hook", "headers": {"Authorization": "Bearer smoke"}}),
         ):
             payload = json.dumps({"kind": kind, "name": kind, "enabled": True, "config": config}).encode()
             code, _, body = http("POST", BASE + "/api/v1/channels", payload, {
@@ -171,15 +173,13 @@ def main():
         if "smoke-backup" not in home:
             fail("dashboard did not list the check after sign-in")
 
-        compose("exec", "-T", "postgres", "psql", "-U", "tock", "-d", "tock", "-c",
-                f"UPDATE checks SET last_ping_at = now() - interval '5 minutes' WHERE id = '{check_id}';")
+        overdue = compose("exec", "-T", "postgres", "psql", "-U", "tock", "-d", "tock", "-c",
+                          f"UPDATE checks SET last_ping_at = now() - interval '5 minutes' WHERE id = '{check_id}';")
+        if overdue.stdout.strip() != "UPDATE 1":
+            fail("could not mark the smoke check overdue")
         wait_status(check_id, token, "down")
         time.sleep(1)
-        hooks = [json.loads(e["body"]) for e in Catcher.events if e["path"] == "/hook"]
-        if [e["event"] for e in hooks] != ["down"]:
-            fail(f"webhook events {[e['event'] for e in hooks]}")
-        if Catcher.events[-1]["auth"] != "Bearer smoke" or secret in Catcher.events[-1]["body"]:
-            fail("webhook auth header missing or ping token leaked")
+        check_hooks(["down"], secret)
         if subjects("smoke-backup").count("Tock: smoke-backup is down") != 1:
             fail(f"mailpit subjects {subjects('smoke-backup')}")
 
@@ -189,9 +189,7 @@ def main():
         time.sleep(1)
         code, _, _ = http("POST", ping)
         time.sleep(1)
-        hooks = [json.loads(e["body"])["event"] for e in Catcher.events if e["path"] == "/hook"]
-        if hooks.count("down") != 1 or hooks.count("recovered") != 1:
-            fail(f"webhook events {hooks}")
+        check_hooks(["down", "recovered"], secret)
         mailed = subjects("smoke-backup")
         if mailed.count("Tock: smoke-backup is down") != 1 or mailed.count("Tock: smoke-backup recovered") != 1:
             fail(f"mailpit subjects {mailed}")
@@ -240,8 +238,11 @@ def main():
         if up.returncode != 0:
             fail("healthcheck failed after postgres returned")
         print("smoke passed")
+    except (Exception, SystemExit):
+        print(compose("logs", "--tail=10", "webhook", check=False).stdout, file=sys.stderr)
+        raise
     finally:
-        cleanup()
+        compose("down", "-v", "--remove-orphans", "--rmi", "local")
 
 
 if __name__ == "__main__":
