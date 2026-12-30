@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Private vulnerability report
+    url: https://github.com/rejisterjack/tock/security/advisories/new
+    about: Disclose a potential security issue to the maintainers in private.
+  - name: Setup and troubleshooting
+    url: https://github.com/rejisterjack/tock/blob/main/SUPPORT.md
+    about: Find the right guide and learn how to prepare a safe example.

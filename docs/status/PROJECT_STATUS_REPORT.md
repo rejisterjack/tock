@@ -57,7 +57,7 @@
 | Verify job status, retention and channel lifecycle | Workflow | ✅ Done | `internal/httpapi/api.go:12`, `internal/httpapi/qa_test.go:207`, `internal/app/integration_test.go:21` | Local criteria passed |
 | Keep long job names usable on narrow screens | Workflow | ✅ Done | `web/static/tock.css:1`, `internal/httpapi/dashboard.go:13`, `internal/httpapi/qa_test.go:70` | Local criteria passed |
 | Gate release images on real service checks | Release | ✅ Done | `Dockerfile:1`, `scripts/smoke.py:82`, `scripts/smoke.override.yml:1`, `.github/workflows/ci.yml:44`, `.github/workflows/smoke.yml:1` | Local criteria passed |
-| Restore the public site | Release | 🛑 Broken | `README.md:200`, `curl -sS -D - -o /dev/null https://tock.rejisterjack.com/ → HTTP 402, x-vercel-error DEPLOYMENT_DISABLED` | The public URL returned DEPLOYMENT_DISABLED. Restore hosting and deploy the reviewed revision, then repeat the public check. |
+| Restore the public site | Release | 🛑 Broken | `README.md:202`, `curl -sS -D - -o /dev/null https://tock.rejisterjack.com/ → HTTP 402, x-vercel-error DEPLOYMENT_DISABLED` | The public URL returned DEPLOYMENT_DISABLED. Restore hosting and deploy the reviewed revision, then repeat the public check. |
 
 ## 6. Completion summary
 

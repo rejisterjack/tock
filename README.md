@@ -2,6 +2,8 @@
 
 Your cron jobs should prove they ran. Tock alerts you when the proof stops arriving.
 
+[Get started](#quick-start) · [Contribute](CONTRIBUTING.md) · [Get help](SUPPORT.md) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md)
+
 Tock is a self-hosted dead-man's switch. Each job pings a unique URL when it succeeds. If that ping is overdue, Tock notifies you once by email, Slack, or webhook, and once more when the job recovers.
 
 [Healthchecks.io](https://healthchecks.io) is a good hosted version of this. Use it if you do not need to keep job metadata on your own machine. Tock is the small self-hosted alternative: one Compose file, Postgres, no account.
@@ -197,7 +199,7 @@ Set `TOCK_BASE_URL=https://tock.example.com`.
 
 `TOCK_DEMO=true` seeds three synthetic jobs — one up, one inside its grace window, and one down — and keeps those clocks aligned. Outbound email, Slack, and webhooks are refused. The dashboard can be read without signing in. Creating or editing checks and channels is rejected. Ping URLs answer `OK` and do not change the jobs.
 
-The public demo is [tock.rejisterjack.com](https://tock.rejisterjack.com). That host runs with `TOCK_DEMO=true` only. Real alerting stays on self-hosted Compose.
+The reference address is [tock.rejisterjack.com](https://tock.rejisterjack.com). Use `TOCK_DEMO=true` for the read-only walkthrough. Real alerting stays on self-hosted Compose.
 
 ### Public demo topology
 
@@ -243,3 +245,11 @@ Tock is not an APM, a log store, or a tracer. A schedule is an interval plus a g
 ## License
 
 [MIT](LICENSE). The dashboard vendors [Alpine.js](https://alpinejs.dev/), which is also MIT.
+
+## Community
+
+[Report a bug](https://github.com/rejisterjack/tock/issues/new?template=bug_report.yml) · [Request a feature](https://github.com/rejisterjack/tock/issues/new?template=feature_request.yml) · [Improve the docs](https://github.com/rejisterjack/tock/issues/new?template=documentation.yml)
+
+Read the [contribution guide](CONTRIBUTING.md) and [code of conduct](CODE_OF_CONDUCT.md). For sensitive findings, [report privately](https://github.com/rejisterjack/tock/security/advisories/new).
+
+[Release verification](docs/status/RELEASE_VERIFICATION.md) · [Project status](docs/status/PROJECT_STATUS_REPORT.md) · [MIT](LICENSE)

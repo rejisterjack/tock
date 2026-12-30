@@ -1,0 +1,51 @@
+name: "Feature request"
+description: "Propose an improvement to a Tock workflow."
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Search [existing issues](https://github.com/rejisterjack/tock/issues) first. This form is public.
+        Omit ping tokens, API keys, admin cookies, webhook destinations, recipient addresses and connection strings. [Report a vulnerability privately](https://github.com/rejisterjack/tock/security/advisories/new).
+  - type: dropdown
+    id: area
+    attributes:
+      label: "Affected area"
+      description: "Which part of Tock is involved?"
+      options:
+        - "Check scheduling"
+        - "Ping handling"
+        - "Dashboard"
+        - "API"
+        - "Email, Slack or webhook"
+        - "Database"
+        - "Other or unsure"
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: "Problem to solve"
+      description: "Who has this problem, and where does the current workflow break down?"
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: "Proposed behavior"
+      description: "Describe the smallest useful change. A sample command, input and result or short user story helps."
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: "How to verify it"
+      description: "Give an example ping timeline and the dashboard or notification behavior you expect."
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: "Alternatives and compatibility"
+      description: "What workaround have you tried? Could this affect existing installations or stored data?"

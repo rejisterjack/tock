@@ -1,5 +1,7 @@
 # Security
 
+[Report a vulnerability privately](https://github.com/rejisterjack/tock/security/advisories/new). Keep details out of public issues, discussions and pull requests.
+
 Tock stores job names, schedules, and notification settings. Ping URLs are secrets: anyone who has one can record a success for that check.
 
 Replace the example admin password, session secret, and API token before pointing `TOCK_BASE_URL` at a public host. Tock refuses to start when those example values are still set. Dashboard sign-in slows down after repeated failures. Slack and webhook deliveries do not follow redirects, so an `Authorization` header is not sent to a second host.

@@ -91,7 +91,7 @@
     "phase": "Release",
     "status": "🛑 Broken",
     "evidence": [
-      "README.md:200",
+      "README.md:202",
       "curl -sS -D - -o /dev/null https://tock.rejisterjack.com/ → HTTP 402, x-vercel-error DEPLOYMENT_DISABLED"
     ],
     "missing": "The public URL returned DEPLOYMENT_DISABLED. Restore hosting and deploy the reviewed revision, then repeat the public check.",

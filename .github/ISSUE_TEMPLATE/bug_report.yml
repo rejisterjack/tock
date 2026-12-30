@@ -1,0 +1,65 @@
+name: "Bug report"
+description: "Report a reproducible problem with Tock."
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Search [existing issues](https://github.com/rejisterjack/tock/issues) first. This form is public.
+        Omit ping tokens, API keys, admin cookies, webhook destinations, recipient addresses and connection strings. [Report a vulnerability privately](https://github.com/rejisterjack/tock/security/advisories/new).
+  - type: dropdown
+    id: area
+    attributes:
+      label: "Affected area"
+      description: "Which part of Tock is involved?"
+      options:
+        - "Check scheduling"
+        - "Ping handling"
+        - "Dashboard"
+        - "API"
+        - "Email, Slack or webhook"
+        - "Database"
+        - "Other or unsure"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: "Version or commit"
+      description: "Include the installed version or the short commit SHA from git rev-parse --short HEAD."
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: "Environment and configuration"
+      description: "Give the period, grace time and a UTC timeline of pings and alerts. Include pause state, delivery outcome and the number of instances."
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: "Steps to reproduce"
+      description: "Start from a clean setup. Include the smallest synthetic input and the exact commands or actions."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: "Expected behavior"
+      description: "What result did you expect, and why?"
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: "Observed behavior"
+      description: "What happened instead? Include the error text after removing private information."
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: "Impact and workarounds"
+      description: "How often does this happen? If this is a regression, what was the last working version?"

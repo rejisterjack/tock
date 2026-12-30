@@ -1,0 +1,39 @@
+name: "Usage question"
+description: "Ask how to set up or use Tock."
+title: "[Question] "
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Search [existing issues](https://github.com/rejisterjack/tock/issues) first. This form is public.
+        Omit ping tokens, API keys, admin cookies, webhook destinations, recipient addresses and connection strings. [Report a vulnerability privately](https://github.com/rejisterjack/tock/security/advisories/new).
+  - type: dropdown
+    id: area
+    attributes:
+      label: "Affected area"
+      description: "Which part of Tock is involved?"
+      options:
+        - "Check scheduling"
+        - "Ping handling"
+        - "Dashboard"
+        - "API"
+        - "Email, Slack or webhook"
+        - "Database"
+        - "Other or unsure"
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: What are you trying to do?
+      description: Include the version, platform and the result you need.
+    validations:
+      required: true
+  - type: textarea
+    id: attempts
+    attributes:
+      label: What have you tried?
+      description: Link any guides you followed and give a small, sanitized example.
+    validations:
+      required: true
