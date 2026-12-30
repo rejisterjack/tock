@@ -2,6 +2,7 @@
 # Execute exactly the checked-in candidate. Never source a developer .env.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+if (( $# > 1 )); then echo "Expected one mode" >&2; exit 2; fi
 mode=${1:-quick}
 case "$mode" in
   quick|full|release|performance|all) ;;
@@ -39,15 +40,20 @@ steps = []
 for line in (root / "steps.tsv").read_text().splitlines():
     name, elapsed, status = line.split("\t")
     steps.append(dict(name=name, seconds=int(elapsed), exit_code=int(status)))
+if code == "0":
+    import shutil
+    try:
+        shutil.rmtree(root / "source")
+    except OSError as error:
+        print(f"Could not clean temporary checkout: {error}", file=sys.stderr)
+        code = "1"
+        steps.append(dict(name="cleanup", seconds=0, exit_code=1))
 result = dict(mode=mode, commit=commit, exit_code=int(code), steps=steps)
 (root / "result.json").write_text(json.dumps(result, indent=2) + "\n")
 print(root / "result.json")
-if code == "0":
-    import shutil
-    shutil.rmtree(root / "source")
+sys.exit(int(code))
 RESULT
-  if [[ $? != 0 ]]; then rc=1; fi
-  exit "$rc"
+  exit "$?"
 }
 trap finish EXIT
 trap 'exit 130' INT
