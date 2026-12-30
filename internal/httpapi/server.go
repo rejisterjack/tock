@@ -14,6 +14,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/rejisterjack/tock/internal/app"
 	"github.com/rejisterjack/tock/internal/auth"
@@ -304,9 +305,17 @@ func (s *Server) apiAuth(w http.ResponseWriter, r *http.Request, mutating bool) 
 
 func (s *Server) readJSON(w http.ResponseWriter, r *http.Request, dst any) bool {
 	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
-	dec := json.NewDecoder(r.Body)
+	// Read the full bounded request before decoding. encoding/json otherwise
+	// replaces malformed UTF-8 and a first Decode can ignore trailing bytes.
+	body, err := io.ReadAll(r.Body)
+	body = bytes.Trim(body, " \r\n\t")
+	if err != nil || len(body) == 0 || body[0] != '{' || !utf8.Valid(body) {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid JSON"})
+		return false
+	}
+	dec := json.NewDecoder(bytes.NewReader(body))
 	dec.DisallowUnknownFields()
-	if err := dec.Decode(dst); err != nil {
+	if err := dec.Decode(dst); err != nil || dec.Decode(new(json.RawMessage)) != io.EOF {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid JSON"})
 		return false
 	}
