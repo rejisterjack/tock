@@ -1,0 +1,143 @@
+{
+  "product": "tock",
+  "commit": "3d19b8c51b0d017fba99639d04b26b3ee7c881e4",
+  "branch": "dev",
+  "date": "2026-12-30",
+  "mode": "all",
+  "platform": "macOS arm64",
+  "local_result": "passed",
+  "release_decision": "hold",
+  "public_probes": [
+    {
+      "url": "https://tock.rejisterjack.com/",
+      "utc": "2026-12-30T13:21:59+00:00",
+      "http": 402,
+      "curl_exit": 0,
+      "provider": [
+        "x-vercel-error: DEPLOYMENT_DISABLED"
+      ]
+    }
+  ],
+  "remaining": [
+    "The homepage returned HTTP 402 with DEPLOYMENT_DISABLED. Verify the project restriction with the hosting provider before promotion.",
+    "Verify the published image and read-only hosted demo. Exercise a controlled down and recovery cycle against the intended email and Slack destinations in a private test installation.",
+    "Establish the coverage targets for the full product and its critical modules. Complete sustained load, supported-platform and recovery exercises on the release build.",
+    "Confirm CI and deployment provenance at the approved release revision."
+  ],
+  "steps": [
+    {
+      "name": "workflows",
+      "seconds": 0,
+      "exit_code": 0
+    },
+    {
+      "name": "ready",
+      "seconds": 0,
+      "exit_code": 0
+    },
+    {
+      "name": "modules",
+      "seconds": 5,
+      "exit_code": 0
+    },
+    {
+      "name": "tidy",
+      "seconds": 0,
+      "exit_code": 0
+    },
+    {
+      "name": "vet",
+      "seconds": 2,
+      "exit_code": 0
+    },
+    {
+      "name": "unit",
+      "seconds": 3,
+      "exit_code": 0
+    },
+    {
+      "name": "static",
+      "seconds": 1,
+      "exit_code": 0
+    },
+    {
+      "name": "race",
+      "seconds": 8,
+      "exit_code": 0
+    },
+    {
+      "name": "check-skips",
+      "seconds": 0,
+      "exit_code": 0
+    },
+    {
+      "name": "coverage",
+      "seconds": 0,
+      "exit_code": 0
+    },
+    {
+      "name": "binary",
+      "seconds": 2,
+      "exit_code": 0
+    },
+    {
+      "name": "compose",
+      "seconds": 69,
+      "exit_code": 0
+    },
+    {
+      "name": "advisory",
+      "seconds": 7,
+      "exit_code": 0
+    },
+    {
+      "name": "checksum",
+      "seconds": 0,
+      "exit_code": 0
+    },
+    {
+      "name": "benchmark",
+      "seconds": 7,
+      "exit_code": 0
+    }
+  ],
+  "step_seconds": 104,
+  "observations": "53 Go top-level tests passed under the race detector, with zero test skips. PostgreSQL integration, channel changes, full-body validation and an isolated Compose outage and recovery with mail and webhook receivers. PostgreSQL tests reload edited schedules by token and check deletion and disabled-channel filtering.",
+  "test_counts": {
+    "go_top_level_pass_by_package": {
+      "github.com/rejisterjack/tock/internal/auth": 3,
+      "github.com/rejisterjack/tock/internal/check": 7,
+      "github.com/rejisterjack/tock/internal/config": 4,
+      "github.com/rejisterjack/tock/internal/app": 18,
+      "github.com/rejisterjack/tock/internal/notify": 7,
+      "github.com/rejisterjack/tock/internal/httpapi": 14
+    },
+    "go_pass_including_subtests": 59,
+    "go_skip": 0
+  },
+  "coverage_percent": {
+    "statements": 68.8,
+    "scope": "Go race profile across all selected packages using `-coverpkg=./...`. Separate subprocesses and browser runs do not contribute."
+  },
+  "performance_note": "",
+  "benchmark_samples_ns": {
+    "BenchmarkGraceStatus": [
+      187.6,
+      186.1,
+      192.4
+    ]
+  },
+  "artifact_sha256": {
+    "tock": "eb1d855a7c8fe2d21e4a76b3774b1c5e22355779ba46faef22a5e38d1dbeb1ba"
+  },
+  "features": {
+    "total": 8,
+    "by_review": {
+      "local_evidence": 6,
+      "external_required": 2
+    }
+  },
+  "task_count": 8,
+  "runner_result_sha256": "cba7c999a2d5416c7c3a0efa955dbde23ee995b5d83f76f06416c3fab137d9e1",
+  "other_changes_since_run": []
+}

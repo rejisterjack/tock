@@ -1,0 +1,152 @@
+[
+  {
+    "id": "tock-001",
+    "feature": "Initialize and persist the alert outbox",
+    "phase": "Core",
+    "source": "docs/status/project-status.json#/0",
+    "source_doc": "README.md § Notifications",
+    "tasks": [
+      "tock-01"
+    ],
+    "implementation": [
+      "migrations/001_init.sql",
+      "migrations/002_alert_pending.sql",
+      "internal/store/pg/pg.go"
+    ],
+    "verification": [
+      "internal/app/integration_test.go"
+    ],
+    "status": "local_evidence"
+  },
+  {
+    "id": "tock-002",
+    "feature": "Enforce authenticated writes and demo restrictions",
+    "phase": "Core",
+    "source": "docs/status/project-status.json#/1",
+    "source_doc": "README.md § Demo",
+    "tasks": [
+      "tock-02"
+    ],
+    "implementation": [
+      "internal/auth/auth.go"
+    ],
+    "verification": [
+      "internal/auth/auth_test.go",
+      "internal/httpapi/channel_lifecycle_test.go",
+      "internal/httpapi/qa_test.go"
+    ],
+    "status": "local_evidence"
+  },
+  {
+    "id": "tock-003",
+    "feature": "Serialize concurrent ping and tick delivery",
+    "phase": "Core",
+    "source": "docs/status/project-status.json#/2",
+    "source_doc": "README.md § Notifications",
+    "tasks": [
+      "tock-03"
+    ],
+    "implementation": [
+      "internal/app/service.go",
+      "internal/store/pg/pg.go",
+      "internal/store/mem/mem.go"
+    ],
+    "verification": [
+      "internal/app/service_test.go",
+      "internal/app/integration_test.go",
+      "internal/check/deadline_test.go"
+    ],
+    "status": "local_evidence"
+  },
+  {
+    "id": "tock-004",
+    "feature": "Protect webhook secrets on failed deliveries",
+    "phase": "Workflow",
+    "source": "docs/status/project-status.json#/3",
+    "source_doc": "README.md § Notifications",
+    "tasks": [
+      "tock-04"
+    ],
+    "implementation": [
+      "internal/notify/http.go"
+    ],
+    "verification": [
+      "internal/notify/notify_test.go"
+    ],
+    "status": "local_evidence"
+  },
+  {
+    "id": "tock-005",
+    "feature": "Verify job status, retention and channel lifecycle",
+    "phase": "Workflow",
+    "source": "docs/status/project-status.json#/4",
+    "source_doc": "README.md § API",
+    "tasks": [
+      "tock-05"
+    ],
+    "implementation": [
+      "internal/httpapi/api.go"
+    ],
+    "verification": [
+      "internal/app/integration_test.go",
+      "internal/httpapi/channel_lifecycle_test.go",
+      "internal/app/service_test.go",
+      "internal/check/status_test.go"
+    ],
+    "status": "local_evidence"
+  },
+  {
+    "id": "tock-006",
+    "feature": "Keep long job names usable on narrow screens",
+    "phase": "Workflow",
+    "source": "docs/status/project-status.json#/5",
+    "source_doc": "README.md § Create a check",
+    "tasks": [
+      "tock-06"
+    ],
+    "implementation": [
+      "web/static/tock.css",
+      "internal/httpapi/dashboard.go"
+    ],
+    "verification": [
+      "internal/httpapi/server_test.go"
+    ],
+    "status": "local_evidence"
+  },
+  {
+    "id": "tock-007",
+    "feature": "Gate release images on real service checks",
+    "phase": "Release",
+    "source": "docs/status/project-status.json#/6",
+    "source_doc": "README.md § CI/CD",
+    "tasks": [
+      "tock-07"
+    ],
+    "implementation": [
+      "Dockerfile",
+      ".github/workflows/ci.yml",
+      ".github/workflows/smoke.yml"
+    ],
+    "verification": [
+      "scripts/smoke.py"
+    ],
+    "status": "external_required"
+  },
+  {
+    "id": "tock-008",
+    "feature": "Restore the public site",
+    "phase": "Release",
+    "source": "docs/status/project-status.json#/7",
+    "source_doc": "README.md",
+    "tasks": [
+      "tock-08"
+    ],
+    "implementation": [
+      "README.md"
+    ],
+    "verification": [
+      "scripts/smoke.py"
+    ],
+    "status": "external_required"
+  }
+]

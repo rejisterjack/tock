@@ -26,6 +26,8 @@ jobs:
           --health-retries 5
     steps:
       - uses: actions/checkout@v4
+      - name: Verify release evidence references
+        run: python3 scripts/check-release-evidence.py
       - uses: actions/setup-go@v5
         with:
           go-version: "1.27.5"
