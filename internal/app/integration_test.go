@@ -4,6 +4,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"testing"
@@ -15,6 +16,7 @@ import (
 	"github.com/rejisterjack/tock/internal/demo"
 	"github.com/rejisterjack/tock/internal/model"
 	"github.com/rejisterjack/tock/internal/notify"
+	"github.com/rejisterjack/tock/internal/store"
 	"github.com/rejisterjack/tock/internal/store/pg"
 )
 
@@ -28,6 +30,67 @@ func TestMain(m *testing.M) {
 		os.Exit(1)
 	}
 	os.Exit(m.Run())
+}
+
+func TestPostgresEditsAndDeletion(t *testing.T) {
+	url := os.Getenv("DATABASE_URL")
+	if url == "" {
+		t.Skip("DATABASE_URL not set")
+	}
+	ctx := t.Context()
+	pool, err := db.Open(ctx, url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	repo := pg.New(pool)
+	t.Cleanup(repo.Close)
+	if err := repo.Ping(ctx); err != nil {
+		t.Fatal(err)
+	}
+	truncate(t, pool)
+	svc := Service{Repo: repo}
+	c, err := svc.CreateCheck(ctx, CheckInput{Name: "daily", PeriodSeconds: 86400})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.UpdateCheck(ctx, c.ID, CheckInput{Name: "hourly", PeriodSeconds: 3600, GraceSeconds: 120}); err != nil {
+		t.Fatal(err)
+	}
+	got, err := repo.GetCheckByToken(ctx, c.PingToken)
+	if err != nil || got.ID != c.ID || got.Name != "hourly" || got.PeriodSeconds != 3600 || got.GraceSeconds != 120 {
+		t.Fatalf("saved schedule: %+v, %v", got, err)
+	}
+	off := false
+	email := []byte(`{"to":["ops@example.com"]}`)
+	channel, err := svc.CreateChannel(ctx, ChannelInput{Name: "old", Kind: model.KindEmail, Config: email, Enabled: &off})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.UpdateChannel(ctx, channel.ID, ChannelInput{Name: "new", Config: email}); err != nil {
+		t.Fatal(err)
+	}
+	all, err := svc.ListChannels(ctx)
+	if err != nil || len(all) != 1 || all[0].Name != "new" || all[0].Enabled || all[0].Kind != model.KindEmail {
+		t.Fatalf("saved channel: %+v, %v", all, err)
+	}
+	if enabled, err := repo.ListEnabledChannels(ctx); err != nil || len(enabled) != 0 {
+		t.Fatalf("disabled channel selected for delivery: %+v, %v", enabled, err)
+	}
+	if err := svc.DeleteChannel(ctx, channel.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.GetChannel(ctx, channel.ID); !errors.Is(err, store.ErrNotFound) {
+		t.Fatalf("deleted channel lookup: %v", err)
+	}
+	if err := svc.DeleteCheck(ctx, c.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := repo.GetCheckByToken(ctx, c.PingToken); !errors.Is(err, store.ErrNotFound) {
+		t.Fatalf("deleted token lookup: %v", err)
+	}
+	if err := svc.DeleteCheck(ctx, c.ID); !errors.Is(err, store.ErrNotFound) {
+		t.Fatalf("repeated deletion: %v", err)
+	}
 }
 
 func TestIntegrationAlertsAndRetention(t *testing.T) {
