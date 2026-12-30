@@ -1,0 +1,175 @@
+[
+  {
+    "id": "tock-01",
+    "title": "Initialize and persist the alert outbox",
+    "phase": "Core",
+    "app": "Store",
+    "type": "feature",
+    "files": [
+      "migrations/001_init.sql",
+      "migrations/002_alert_pending.sql",
+      "internal/store/pg/pg.go",
+      "internal/app/integration_test.go"
+    ],
+    "depends_on": [],
+    "acceptance_criteria": [
+      "Apply migrations to a new database and check that overdue alerts persist with the status transition.",
+      "Pass `go mod verify`, `go vet ./...`, `staticcheck ./...`, `actionlint`, `go test -race -tags integration -count=1 ./...`, `go build .`, `govulncheck ./...`."
+    ],
+    "estimate": "M",
+    "source_feature": "Initialize and persist the alert outbox"
+  },
+  {
+    "id": "tock-02",
+    "title": "Enforce authenticated writes and demo restrictions",
+    "phase": "Core",
+    "app": "Access",
+    "type": "test",
+    "files": [
+      "internal/auth/auth.go",
+      "internal/config/config_test.go",
+      "internal/httpapi/qa_test.go"
+    ],
+    "depends_on": [],
+    "acceptance_criteria": [
+      "Exercise session and bearer access, read-only demo and ping URL redaction.",
+      "Pass `go mod verify`, `go vet ./...`, `staticcheck ./...`, `actionlint`, `go test -race -tags integration -count=1 ./...`, `go build .`, `govulncheck ./...`."
+    ],
+    "estimate": "M",
+    "source_feature": "Enforce authenticated writes and demo restrictions"
+  },
+  {
+    "id": "tock-03",
+    "title": "Serialize concurrent ping and tick delivery",
+    "phase": "Core",
+    "app": "Scheduler",
+    "type": "fix",
+    "files": [
+      "internal/app/service.go",
+      "internal/store/pg/pg.go",
+      "internal/store/mem/mem.go",
+      "internal/app/service_test.go"
+    ],
+    "depends_on": [
+      "tock-01"
+    ],
+    "acceptance_criteria": [
+      "Finish an in-flight send after a concurrent recovery, record both outcomes and avoid repeat delivery across ticks.",
+      "Pass `go mod verify`, `go vet ./...`, `staticcheck ./...`, `actionlint`, `go test -race -tags integration -count=1 ./...`, `go build .`, `govulncheck ./...`."
+    ],
+    "estimate": "L",
+    "source_feature": "Serialize concurrent ping and tick delivery"
+  },
+  {
+    "id": "tock-04",
+    "title": "Protect webhook secrets on failed deliveries",
+    "phase": "Workflow",
+    "app": "Notify",
+    "type": "fix",
+    "files": [
+      "internal/notify/http.go",
+      "internal/notify/notify_test.go"
+    ],
+    "depends_on": [
+      "tock-03"
+    ],
+    "acceptance_criteria": [
+      "Keep endpoint tokens out of errors and refuse redirect forwarding. Check Slack payloads and webhook headers.",
+      "Pass `go mod verify`, `go vet ./...`, `staticcheck ./...`, `actionlint`, `go test -race -tags integration -count=1 ./...`, `go build .`, `govulncheck ./...`."
+    ],
+    "estimate": "M",
+    "source_feature": "Protect webhook secrets on failed deliveries"
+  },
+  {
+    "id": "tock-05",
+    "title": "Verify job status, retention and channel lifecycle",
+    "phase": "Workflow",
+    "app": "API",
+    "type": "test",
+    "files": [
+      "internal/httpapi/api.go",
+      "internal/httpapi/qa_test.go",
+      "internal/app/integration_test.go"
+    ],
+    "depends_on": [
+      "tock-02",
+      "tock-03"
+    ],
+    "acceptance_criteria": [
+      "Test create, ping, pause and resume with status and persisted history. Verify retention in PostgreSQL.",
+      "Pass `go mod verify`, `go vet ./...`, `staticcheck ./...`, `actionlint`, `go test -race -tags integration -count=1 ./...`, `go build .`, `govulncheck ./...`."
+    ],
+    "estimate": "M",
+    "source_feature": "Verify job status, retention and channel lifecycle"
+  },
+  {
+    "id": "tock-06",
+    "title": "Keep long job names usable on narrow screens",
+    "phase": "Workflow",
+    "app": "Dashboard",
+    "type": "fix",
+    "files": [
+      "web/static/tock.css",
+      "internal/httpapi/dashboard.go",
+      "internal/httpapi/qa_test.go"
+    ],
+    "depends_on": [
+      "tock-05"
+    ],
+    "acceptance_criteria": [
+      "Use a 70-character name on 320px screens and check history, edits, channel forms and sign-out.",
+      "Pass `go mod verify`, `go vet ./...`, `staticcheck ./...`, `actionlint`, `go test -race -tags integration -count=1 ./...`, `go build .`, `govulncheck ./...`."
+    ],
+    "estimate": "S",
+    "source_feature": "Keep long job names usable on narrow screens"
+  },
+  {
+    "id": "tock-07",
+    "title": "Gate release images on real service checks",
+    "phase": "Release",
+    "app": "Compose",
+    "type": "infra",
+    "files": [
+      "Dockerfile",
+      "scripts/smoke.py",
+      "scripts/smoke.override.yml",
+      ".github/workflows/ci.yml",
+      ".github/workflows/smoke.yml"
+    ],
+    "depends_on": [
+      "tock-04",
+      "tock-05",
+      "tock-06"
+    ],
+    "acceptance_criteria": [
+      "Pass the isolated Compose test including email, webhook, database outage and recovery before publishing an image.",
+      "Pass `go mod verify`, `go vet ./...`, `staticcheck ./...`, `actionlint`, `go test -race -tags integration -count=1 ./...`, `go build .`, `govulncheck ./...`."
+    ],
+    "estimate": "M",
+    "source_feature": "Gate release images on real service checks"
+  },
+  {
+    "id": "tock-08",
+    "title": "Restore the public site",
+    "phase": "Release",
+    "app": "Hosting",
+    "type": "infra",
+    "files": [
+      "README.md"
+    ],
+    "depends_on": [
+      "tock-01",
+      "tock-02",
+      "tock-03",
+      "tock-04",
+      "tock-05",
+      "tock-06",
+      "tock-07"
+    ],
+    "acceptance_criteria": [
+      "Restore the read-only demo, verify readiness and rejection of mutations. Use an isolated self-hosted instance for a controlled live inbox and Slack down and recovery check."
+    ],
+    "estimate": "M",
+    "source_feature": "Restore the public site"
+  }
+]

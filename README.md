@@ -56,7 +56,7 @@ TOCK_SMTP_FROM=tock@example.com
 
 Port 465 uses implicit TLS. Any other port tries STARTTLS and still sends if the server does not offer it. An empty `TOCK_SMTP_HOST` does not stop Tock from starting. An email channel then records a failed alert, which the dashboard shows.
 
-A down alert row is written in the same database step that marks the check down. If the process dies before the message goes out, the row stays `pending` and the next tick sends it. A delivery that fails is stored as `failed` and is not retried.
+A down alert row is written in the same database step that marks the check down. If the process dies before the message goes out, the row stays `pending` and the next tick sends it. Concurrent pings and ticks share a delivery lock. A recovery queued during delivery can wait until the next tick. A crash after a provider accepts a message but before settlement can cause a duplicate. A delivery that fails is stored as `failed` and is not retried.
 
 Verified on 29 Oct 2026 with Mailpit (`docker compose --profile smtp up`). Check `mailpit-proof` had a 60 second period and no grace. Mailpit received `Tock: mailpit-proof is down`, then `Tock: mailpit-proof recovered` after the ping URL was called. Each enabled email channel got one message per event. Slack's JSON shape is covered by `TestSlackAndWebhook` in `internal/notify/notify_test.go`.
 
@@ -224,7 +224,7 @@ DATABASE_URL=postgres://tock:tock@localhost:5432/tock?sslmode=disable go test -t
 
 `go test ./...` does not need a database. The `integration` tag runs the same down, recovery, and retention transitions against Postgres.
 
-Smoke runs on a push to `main`. It signs in, pings a check, and checks one email and one webhook for down and recovery, then stops Postgres and expects `/readyz` to fail:
+Smoke uses a disposable Compose project with the example credentials and loopback ports. It runs on a push to `main`. It signs in, pings a check, and checks one email and one webhook for down and recovery, then stops Postgres and expects `/readyz` to fail:
 
 ```sh
 python3 scripts/smoke.py

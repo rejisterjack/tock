@@ -160,3 +160,12 @@ func TestWebhookHeaderLimits(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestTransportErrorHidesWebhookToken(t *testing.T) {
+	s := httptest.NewServer(http.NotFoundHandler())
+	s.Close()
+	err := postJSON(context.Background(), defaultHTTPClient(), s.URL+"/private-token", nil, nil)
+	if err == nil || strings.Contains(err.Error(), "private-token") {
+		t.Fatalf("unexpected error %v", err)
+	}
+}

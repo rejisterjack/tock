@@ -242,7 +242,7 @@ func (m *Mem) SettleAlert(_ context.Context, id, status, errText string, at time
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	for i := range m.alerts {
-		if m.alerts[i].ID != id || m.alerts[i].Status != model.AlertPending || m.alerts[i].ResolvedAt != nil {
+		if m.alerts[i].ID != id || m.alerts[i].Status != model.AlertPending {
 			continue
 		}
 		m.alerts[i].Status = status

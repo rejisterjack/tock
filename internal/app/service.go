@@ -164,7 +164,10 @@ func (s *Service) Ping(ctx context.Context, token, ip, ua string) error {
 	if _, err := s.Repo.ApplyPing(ctx, token, s.now(), clip(ip, 64), clip(ua, 300), channels); err != nil {
 		return err
 	}
-	return s.deliverPending(ctx)
+	// The scheduler may already be delivering these same outbox rows.
+	// When busy, the next tick drains any recovery committed after its snapshot.
+	_, err = s.Repo.WithLock(ctx, s.deliverPending)
+	return err
 }
 
 // Tick claims overdue checks, notifies once, and purges old pings.
@@ -208,7 +211,11 @@ func (s *Service) deliverPending(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	var settlementErr error
 	for _, row := range rows {
+		if err := ctx.Err(); err != nil {
+			return errors.Join(settlementErr, err)
+		}
 		msg := notify.Message{
 			Event:        row.Alert.Kind,
 			Check:        row.Check,
@@ -228,11 +235,16 @@ func (s *Service) deliverPending(ctx context.Context) error {
 			errText = clip(sendErr.Error(), 500)
 			s.log().Error("notify", "err", sendErr, "check_id", row.Check.ID, "channel_id", row.Channel.ID, "event", row.Alert.Kind)
 		}
-		if err := s.Repo.SettleAlert(ctx, row.Alert.ID, status, errText, s.now()); err != nil {
+		// A caller can disconnect after delivery. Finish recording the outcome.
+		settleCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		err := s.Repo.SettleAlert(settleCtx, row.Alert.ID, status, errText, s.now())
+		cancel()
+		if err != nil {
+			settlementErr = errors.Join(settlementErr, err)
 			s.log().Error("settle alert", "err", err, "alert_id", row.Alert.ID)
 		}
 	}
-	return nil
+	return settlementErr
 }
 
 // CreateChannel stores a notification channel.

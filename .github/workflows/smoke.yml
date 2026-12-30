@@ -2,8 +2,7 @@ name: Smoke
 
 # Runs only on a push to main.
 on:
-  push:
-    branches: [main]
+  workflow_call:
 
 permissions:
   contents: read
@@ -13,5 +12,4 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: cp .env.example .env
       - run: python3 scripts/smoke.py

@@ -2,6 +2,7 @@
 # can run while another service already owns 8080, and points SMTP at Mailpit.
 services:
   app:
+    env_file: !override [.env.example]
     extra_hosts:
       - "host.docker.internal:host-gateway"
     ports: !override

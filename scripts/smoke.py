@@ -20,7 +20,7 @@ from pathlib import Path
 from threading import Thread
 
 ROOT = Path(__file__).resolve().parents[1]
-PROJECT = "tock-smoke"
+PROJECT = f"tock-smoke-{os.getpid()}"
 BASE = "http://127.0.0.1:18080"
 MAILPIT = "http://127.0.0.1:18025"
 COMPOSE = [
@@ -44,16 +44,16 @@ def compose(*args, check=True):
 
 
 def env_value(key):
-    env = ROOT / ".env"
+    env = ROOT / ".env.example"
     if not env.exists():
-        fail("copy .env.example to .env before running the smoke test")
+        fail("missing smoke defaults in .env.example")
     for line in env.read_text().splitlines():
         if not line or line.startswith("#") or "=" not in line:
             continue
         name, value = line.split("=", 1)
         if name == key:
             return value
-    fail(f"{key} is missing from .env")
+    fail(f"{key} is missing from .env.example")
 
 
 def http(method, url, data=None, headers=None, timeout=10):
@@ -122,8 +122,8 @@ def main():
     signal.signal(signal.SIGTERM, cleanup)
 
     print("starting compose")
-    compose("up", "-d", "--build")
     try:
+        compose("up", "-d", "--build")
         wait_ready()
         code, _, _ = http("GET", BASE + "/healthz")
         if code != 200:

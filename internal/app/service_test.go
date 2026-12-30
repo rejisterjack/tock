@@ -486,3 +486,66 @@ func TestHundredChecksTickFinishesInsideThePeriod(t *testing.T) {
 		t.Fatalf("events %d", sender.count())
 	}
 }
+
+type gatedSender struct {
+	fakeSender
+	started, release chan struct{}
+	once             sync.Once
+}
+
+func (f *gatedSender) Send(ctx context.Context, ch model.Channel, msg notify.Message) error {
+	_ = f.fakeSender.Send(ctx, ch, msg)
+	if msg.Event == notify.EventDown {
+		f.once.Do(func() { close(f.started) })
+		select {
+		case <-f.release:
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
+	return nil
+}
+
+func TestPingDuringDelivery(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	start := time.Now()
+	s, _, _ := newSvc(t, start)
+	emailChannel(t, s)
+	c, err := s.CreateCheck(ctx, CheckInput{Name: "backup", PeriodSeconds: 60})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.Now = func() time.Time { return start.Add(61 * time.Second) }
+	f := &gatedSender{started: make(chan struct{}), release: make(chan struct{})}
+	s.Notifier = f
+	done := make(chan error, 1)
+	go func() { done <- s.Tick(ctx) }()
+	select {
+	case <-f.started:
+	case <-ctx.Done():
+		t.Fatal(ctx.Err())
+	}
+	if err := s.Ping(ctx, c.PingToken, "", ""); err != nil {
+		t.Fatal(err)
+	}
+	if f.count() != 1 {
+		t.Fatal("overlapping delivery during scheduler tick")
+	}
+	close(f.release)
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		if err := s.Tick(ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if f.count() != 2 || f.events[1] != notify.EventRecovered {
+		t.Fatalf("events %v", f.events)
+	}
+	rows, err := s.ListAlerts(ctx, c.ID, 10)
+	if err != nil || len(rows) != 2 || rows[0].Status != model.AlertSent || rows[1].Status != model.AlertSent {
+		t.Fatalf("settlement %v %v", rows, err)
+	}
+}

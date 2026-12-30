@@ -1,3 +1,5 @@
+> Historical snapshot. See the [2026-12-30 verification](docs/status/RELEASE_VERIFICATION.md) for the current release decision.
+
 # Ship Readiness Report — Tock
 
 Testing finished on 22 Nov 2026. The race suite, the Postgres integration tests, a live server, and Chrome passed. 68 features passed. The decision is GO.

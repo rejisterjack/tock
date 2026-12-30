@@ -81,7 +81,7 @@ func (w Webhook) Send(ctx context.Context, ch model.Channel, msg Message) error 
 func postJSON(ctx context.Context, client *http.Client, endpoint string, body []byte, headers map[string]string) error {
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(body))
 	if err != nil {
-		return err
+		return errors.New("invalid notification endpoint")
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("User-Agent", "Tock")
@@ -96,7 +96,17 @@ func postJSON(ctx context.Context, client *http.Client, endpoint string, body []
 		defer res.Body.Close()
 	}
 	if err != nil {
-		return err
+		// Transport errors can contain the full Slack or webhook secret URL.
+		if errors.Is(err, errNoRedirect) {
+			return errNoRedirect
+		}
+		if errors.Is(err, context.DeadlineExceeded) {
+			return context.DeadlineExceeded
+		}
+		if errors.Is(err, context.Canceled) {
+			return context.Canceled
+		}
+		return errors.New("notification transport failed")
 	}
 	_, _ = io.Copy(io.Discard, io.LimitReader(res.Body, 1024))
 	if res.StatusCode < 200 || res.StatusCode >= 300 {

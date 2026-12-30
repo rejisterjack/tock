@@ -262,7 +262,7 @@ func (p *PG) ListPending(ctx context.Context) ([]store.Pending, error) {
 func (p *PG) SettleAlert(ctx context.Context, id, status, errText string, at time.Time) error {
 	_, err := p.pool.Exec(ctx, `
 		UPDATE alerts SET status = $2, error = $3, sent_at = $4
-		WHERE id = $1 AND status = 'pending' AND resolved_at IS NULL
+		WHERE id = $1 AND status = 'pending'
 	`, id, status, errText, at.UTC())
 	return err
 }
