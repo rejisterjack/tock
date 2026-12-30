@@ -2,6 +2,7 @@ package check
 
 import (
 	"time"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/rejisterjack/tock/internal/model"
@@ -42,11 +43,14 @@ func ValidateName(name string) error {
 	if name == "" {
 		return invalid("name is required")
 	}
+	if !utf8.ValidString(name) {
+		return invalid("name must be valid UTF-8")
+	}
 	if utf8.RuneCountInString(name) > maxNameLen {
 		return invalid("name must be 80 characters or fewer")
 	}
 	for _, r := range name {
-		if r < 32 || r == 127 {
+		if unicode.IsControl(r) {
 			return invalid("name cannot contain control characters")
 		}
 	}
